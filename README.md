@@ -91,7 +91,7 @@ O dashboard exibe: - Gráficos em tempo real\
 
 ## 9. Simulação Wokwi
 
-Adicione o link público da sua simulação aqui.
+https://wokwi.com/projects/447908622268071937
 
 ## 10. Conclusão
 
