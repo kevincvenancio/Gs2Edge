@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Estação de Ergonomia</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f4f4f4;
+            font-family: Arial;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px #0002;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Dashboard – Estação Inteligente de Ergonomia</h1>
+    <hr>
+
+    <div class="card">
+        <h2>Temperatura</h2>
+        <canvas id="chartTemp"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Umidade</h2>
+        <canvas id="chartHum"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Iluminação</h2>
+        <p id="luxValue">--</p>
+    </div>
+
+    <div class="card">
+        <h2>Ruído</h2>
+        <p id="noiseValue">--</p>
+    </div>
+
+    <div class="card">
+        <h2>Postura</h2>
+        <p id="posturaValue">--</p>
+    </div>
+
+    <script>
+        const tempData = [];
+        const humData = [];
+
+        const chartTemp = new Chart(document.getElementById('chartTemp'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{ data: tempData, label: "Temperatura (°C)" }]
+            }
+        });
+
+        const chartHum = new Chart(document.getElementById('chartHum'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{ data: humData, label: "Umidade (%)" }]
+            }
+        });
+
+        async function loadData() {
+            const req = await fetch("/dados");
+            const data = await req.json();
+
+            chartTemp.data.labels.push("");
+            chartTemp.data.datasets[0].data.push(data.temperatura);
+            chartTemp.update();
+
+            chartHum.data.labels.push("");
+            chartHum.data.datasets[0].data.push(data.umidade);
+            chartHum.update();
+
+            document.getElementById("luxValue").innerHTML = data.luminosidade;
+            document.getElementById("noiseValue").innerHTML = data.ruido;
+            document.getElementById("posturaValue").innerHTML = data.postura;
+        }
+
+        setInterval(loadData, 1000);
+    </script>
+
+</body>
+</html>
