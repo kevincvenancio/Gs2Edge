@@ -2,53 +2,124 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard - Estação de Ergonomia</title>
-
+    <title>Dashboard - Estação Inteligente de Ergonomia</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <style>
         body {
-            background: #f4f4f4;
-            font-family: Arial;
-            padding: 20px;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: #eef2f5;
+            color: #333;
         }
+
+        h1 {
+            text-align: center;
+            margin: 25px 0;
+            font-weight: 700;
+            color: #2d3436;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        /* ======= GRID ======= */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        @media(max-width: 900px) {
+            .grid-3, .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ======= CARDS ======= */
         .card {
             background: white;
-            padding: 20px;
-            margin-bottom: 20px;
-            border-radius: 12px;
-            box-shadow: 0 0 10px #0002;
+            padding: 25px;
+            border-radius: 18px;
+            box-shadow: 0px 6px 20px rgba(0,0,0,0.12);
+            transition: 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0px 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            margin: 0 0 10px 0;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .value {
+            font-size: 35px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .good { color: #00b894; }
+        .warn { color: #fdcb6e; }
+        .bad  { color: #d63031; }
+
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
         }
     </style>
 </head>
 
 <body>
-    <h1>Dashboard – Estação Inteligente de Ergonomia</h1>
-    <hr>
 
-    <div class="card">
-        <h2>Temperatura</h2>
-        <canvas id="chartTemp"></canvas>
-    </div>
+    <h1>📊 Estação Inteligente de Ergonomia – Dashboard</h1>
 
-    <div class="card">
-        <h2>Umidade</h2>
-        <canvas id="chartHum"></canvas>
-    </div>
+    <div class="container">
 
-    <div class="card">
-        <h2>Iluminação</h2>
-        <p id="luxValue">--</p>
-    </div>
+        <div class="grid-3">
+            <div class="card">
+                <h2>Iluminação</h2>
+                <div id="luxValue" class="value">--</div>
+            </div>
 
-    <div class="card">
-        <h2>Ruído</h2>
-        <p id="noiseValue">--</p>
-    </div>
+            <div class="card">
+                <h2>Ruído</h2>
+                <div id="noiseValue" class="value">--</div>
+            </div>
 
-    <div class="card">
-        <h2>Postura</h2>
-        <p id="posturaValue">--</p>
+            <div class="card">
+                <h2>Postura</h2>
+                <div id="posturaValue" class="value">--</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>Temperatura (°C)</h2>
+                <canvas id="chartTemp"></canvas>
+            </div>
+
+            <div class="card">
+                <h2>Umidade (%)</h2>
+                <canvas id="chartHum"></canvas>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -59,7 +130,14 @@
             type: 'line',
             data: {
                 labels: [],
-                datasets: [{ data: tempData, label: "Temperatura (°C)" }]
+                datasets: [{
+                    label: "Temperatura",
+                    data: tempData,
+                    borderWidth: 3,
+                    borderColor: '#e17055',
+                    backgroundColor: 'rgba(225,112,85,0.15)',
+                    tension: 0.3
+                }]
             }
         });
 
@@ -67,7 +145,14 @@
             type: 'line',
             data: {
                 labels: [],
-                datasets: [{ data: humData, label: "Umidade (%)" }]
+                datasets: [{
+                    label: "Umidade",
+                    data: humData,
+                    borderWidth: 3,
+                    borderColor: '#0984e3',
+                    backgroundColor: 'rgba(9,132,227,0.15)',
+                    tension: 0.3
+                }]
             }
         });
 
@@ -76,16 +161,39 @@
             const data = await req.json();
 
             chartTemp.data.labels.push("");
-            chartTemp.data.datasets[0].data.push(data.temperatura);
+            chartTemp.data.datasets[0].data.push(data.temp);
             chartTemp.update();
 
             chartHum.data.labels.push("");
-            chartHum.data.datasets[0].data.push(data.umidade);
+            chartHum.data.datasets[0].data.push(data.umid);
             chartHum.update();
 
-            document.getElementById("luxValue").innerHTML = data.luminosidade;
-            document.getElementById("noiseValue").innerHTML = data.ruido;
-            document.getElementById("posturaValue").innerHTML = data.postura;
+            updateIndicator("luxValue", data.luz, 30, 60);
+            updateIndicator("noiseValue", data.ruido, 1200, 2000);
+
+            const postura = data.presenca === 1 ? "CORRETA" : "AUSENTE";
+            updatePostura(postura);
+        }
+
+        function updateIndicator(id, value, warnLimit, badLimit) {
+            const elem = document.getElementById(id);
+            elem.innerHTML = value;
+
+            elem.classList.remove("good", "warn", "bad");
+
+            if (value < warnLimit) elem.classList.add("good");
+            else if (value < badLimit) elem.classList.add("warn");
+            else elem.classList.add("bad");
+        }
+
+        function updatePostura(postura) {
+            const elem = document.getElementById("posturaValue");
+            elem.innerHTML = postura;
+
+            elem.classList.remove("good", "warn", "bad");
+
+            if (postura === "CORRETA") elem.classList.add("good");
+            else elem.classList.add("bad");
         }
 
         setInterval(loadData, 1000);
